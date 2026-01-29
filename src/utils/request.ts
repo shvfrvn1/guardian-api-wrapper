@@ -71,27 +71,34 @@ export async function request<T = unknown>(
       headers: { Accept: 'application/json' },
       signal: options.signal ?? controller.signal,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
-    if (err.name === 'AbortError') {
+    if (err instanceof Error && err.name === 'AbortError') {
       throw new GuardianTimeoutError('Request timed out', err);
     }
-    throw new GuardianAPIError(`Network error: ${err.message}`, { cause: err });
+    const message = err instanceof Error ? err.message : String(err);
+    const cause = err instanceof Error ? err : undefined;
+    throw new GuardianAPIError(`Network error: ${message}`, { cause });
   }
   clearTimeout(timeoutId);
 
   let text: string;
   try {
     text = await response.text();
-  } catch (err: any) {
-    throw new GuardianAPIError(`Failed to read response: ${err.message}`, { cause: err });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    const cause = err instanceof Error ? err : undefined;
+    throw new GuardianAPIError(`Failed to read response: ${message}`, { cause });
   }
 
-  let data: Record<string, unknown>;
+  let data: Record<string, unknown> = {};
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    throw new GuardianAPIError(`Invalid JSON response: ${text.slice(0, 200)}`);
+    if (response.ok) {
+      throw new GuardianAPIError(`Invalid JSON response: ${text.slice(0, 200)}`);
+    }
+    // If response is not OK, we'll handle the error status below, ignoring the JSON parse failure
   }
 
   if (!response.ok) {

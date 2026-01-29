@@ -108,13 +108,19 @@ export class GuardianAPI {
       }
     }
 
-    const url =
-      this.baseUrl +
-      (path.startsWith('/') ? path : `/${path}`) +
-      (path.includes('?') ? '&' : '?') +
-      (buildQueryString(params, this.apiKey) || buildQueryString({}, this.apiKey));
+    // Build the full URL for the request
+    const pathNorm = path.startsWith('/') ? path : `/${path}`;
+    const sep = path.includes('?') ? '&' : '?';
+    const queryWithKey = buildQueryString(params, this.apiKey) || buildQueryString({}, this.apiKey);
+    const url = `${this.baseUrl}${pathNorm}${sep}${queryWithKey}`;
 
-    await this.onRequest?.(url, { method: 'GET', headers: { Accept: 'application/json' } });
+    // Build a safe URL for the hook (masking the API key)
+    // We assume the API key is passed via the 'api-key' query param
+    const querySafe = buildQueryString(params, ''); // Empty string for apiKey excludes it
+    const urlSafe = `${this.baseUrl}${pathNorm}${sep}${querySafe}`;
+
+    // Invoke hook with the SAFE URL
+    await this.onRequest?.(urlSafe, { method: 'GET', headers: { Accept: 'application/json' } });
 
     const doFetch = () =>
       request<T>(path, params, {
