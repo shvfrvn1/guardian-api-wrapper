@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shvfrvn1/guardian-api-wrapper.git"
+    "url": "git+https://github.com/shvfrvn1/guardian-api-wrapper.git"
   },
   "dependencies": {
     "bottleneck": "^2.19.5",
